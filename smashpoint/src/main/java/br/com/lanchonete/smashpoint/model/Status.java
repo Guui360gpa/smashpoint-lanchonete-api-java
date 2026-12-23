@@ -16,6 +16,6 @@ public enum Status {
                 return status;
             }
         }
-        throw new IllegalArgumentException("Nenhuma categoria encontrada para a string fornecida: " + text);
+        throw new IllegalArgumentException("Nenhum status encontrado para a string fornecida: " + text);
     }
 }
