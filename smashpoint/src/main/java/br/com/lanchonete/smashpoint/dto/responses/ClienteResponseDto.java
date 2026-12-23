@@ -2,7 +2,6 @@ package br.com.lanchonete.smashpoint.dto.responses;
 
 import br.com.lanchonete.smashpoint.model.Cliente;
 
-import java.util.List;
 
 public record ClienteResponseDto(
         Long id,

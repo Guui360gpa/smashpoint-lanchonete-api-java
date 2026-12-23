@@ -6,10 +6,12 @@ import br.com.lanchonete.smashpoint.repository.ItemPedidoRepository;
 import br.com.lanchonete.smashpoint.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class ListarItensPedidos {
 

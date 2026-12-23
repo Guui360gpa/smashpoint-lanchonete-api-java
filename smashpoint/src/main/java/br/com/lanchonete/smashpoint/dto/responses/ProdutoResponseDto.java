@@ -3,12 +3,14 @@ package br.com.lanchonete.smashpoint.dto.responses;
 import br.com.lanchonete.smashpoint.model.Produto;
 import br.com.lanchonete.smashpoint.model.Status;
 
+import java.math.BigDecimal;
+
 public record ProdutoResponseDto(
         Long id,
         String nome,
         String descricao,
         String categoria,
-        double preco,
+        BigDecimal preco,
         Status status
 ) {
     public static ProdutoResponseDto fromEntity(Produto produto) {
@@ -17,7 +19,7 @@ public record ProdutoResponseDto(
                 produto.getNome(),
                 produto.getDescricao(),
                 produto.getCategoria().toString(),
-                produto.getPreco().doubleValue(),
+                produto.getPreco(),
                 produto.getStatus()
         );
     }

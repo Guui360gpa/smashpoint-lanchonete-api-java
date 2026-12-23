@@ -8,15 +8,17 @@ import br.com.lanchonete.smashpoint.model.Status;
 import br.com.lanchonete.smashpoint.repository.ProdutoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class DesativarProduto {
 
     private final ProdutoRepository produtoRepository;
 
-    public ProdutoResponseDto desativar(String nome){
-        Produto produto = produtoRepository.findByNome(nome)
+    public ProdutoResponseDto desativar(Long id){
+        Produto produto = produtoRepository.findById(id)
                 .orElseThrow(() -> new ProdutoNaoEncontradoException("Produto não encontrado"));
 
         if (produto.getStatus().equals(Status.DESATIVADO)){

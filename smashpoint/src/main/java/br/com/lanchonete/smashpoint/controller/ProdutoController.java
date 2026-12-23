@@ -19,7 +19,8 @@ public class ProdutoController{
     private final CadastrarProduto cadastrarProduto;
     private final ListarProdutosAtivos listarProdutosAtivos;
     private final ListarProdutosInativos listarProdutosInativos;
-    private final BuscarProdutoPorNome buscarProduto;
+    private final BuscarProdutoPorId buscarProdutoPorId;
+    private final BuscarProdutoPorNome buscarProdutoPorNome;
     private final DesativarProduto desativarProduto;
     private final AtivarProduto ativarProduto;
 
@@ -29,9 +30,15 @@ public class ProdutoController{
         return ResponseEntity.status(HttpStatus.CREATED).body(produtoResponse);
     }
 
-    @GetMapping("/{nome}")
-    public ResponseEntity<ProdutoResponseDto> busca(@PathVariable String nome){
-        ProdutoResponseDto produtoResponse = buscarProduto.buscar(nome);
+    @GetMapping("/{id}")
+    public ResponseEntity<ProdutoResponseDto> busca(@PathVariable Long id){
+        ProdutoResponseDto produtoResponse = buscarProdutoPorId.buscar(id);
+        return ResponseEntity.ok(produtoResponse);
+    }
+
+    @GetMapping
+    public ResponseEntity<ProdutoResponseDto> buscaPorNome(@RequestParam String nome){
+        ProdutoResponseDto produtoResponse = buscarProdutoPorNome.buscar(nome);
         return ResponseEntity.ok(produtoResponse);
     }
 
@@ -47,15 +54,15 @@ public class ProdutoController{
         return ResponseEntity.ok(produtoResponses);
     }
 
-    @PatchMapping("/{nome}/desativar")
-    public ResponseEntity<ProdutoResponseDto> desativa(@PathVariable String nome){
-        ProdutoResponseDto produtoResponse = desativarProduto.desativar(nome);
+    @PatchMapping("/{id}/desativar")
+    public ResponseEntity<ProdutoResponseDto> desativa(@PathVariable Long id){
+        ProdutoResponseDto produtoResponse = desativarProduto.desativar(id);
         return ResponseEntity.ok(produtoResponse);
     }
 
-    @PatchMapping("/{nome}/ativar")
-    public ResponseEntity<ProdutoResponseDto> ativa(@PathVariable String nome){
-        ProdutoResponseDto produtoResponse = ativarProduto.ativar(nome);
+    @PatchMapping("/{id}/ativar")
+    public ResponseEntity<ProdutoResponseDto> ativa(@PathVariable Long id){
+        ProdutoResponseDto produtoResponse = ativarProduto.ativar(id);
         return ResponseEntity.ok(produtoResponse);
     }
 }
