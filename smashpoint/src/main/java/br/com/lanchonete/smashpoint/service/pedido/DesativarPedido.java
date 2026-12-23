@@ -25,9 +25,7 @@ public class DesativarPedido {
             throw new PedidoJaDesativadoException("Pedido já inativo");
         }
 
-        if (pedido.getDataDesativacao() == null) { // só seta na primeira vez
-            pedido.setDataDesativacao(LocalDateTime.now());
-        }
+        pedido.setDataDesativacao(LocalDateTime.now());
         pedido.setStatus(Status.DESATIVADO);
         Pedido pedidoSalvo = pedidoRepository.save(pedido);
 

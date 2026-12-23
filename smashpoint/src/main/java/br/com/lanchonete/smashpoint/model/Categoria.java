@@ -1,5 +1,7 @@
 package br.com.lanchonete.smashpoint.model;
 
+import br.com.lanchonete.smashpoint.exception.CategoriaInvalidaException;
+
 public enum Categoria {
     LANCHES("Lanches"),
     SALGADOS("Salgados"),
@@ -18,6 +20,6 @@ public enum Categoria {
                 return categoria;
             }
         }
-        throw new IllegalArgumentException("Nenhuma categoria encontrada para a string fornecida: " + text);
+        throw new CategoriaInvalidaException("Categoria inválida: " + text + ". Valores aceitos: Lanches, Salgados, Bebidas, Sobremesas");
     }
 }

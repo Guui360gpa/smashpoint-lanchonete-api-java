@@ -8,6 +8,6 @@ import java.util.Optional;
 
 public interface ItemPedidoRepository extends JpaRepository<ItemPedido,Long> {
 
-    Optional<List<ItemPedido>> findByPedidoId(Long idPedido);
+    List<ItemPedido> findByPedidoId(Long idPedido);
 
 }

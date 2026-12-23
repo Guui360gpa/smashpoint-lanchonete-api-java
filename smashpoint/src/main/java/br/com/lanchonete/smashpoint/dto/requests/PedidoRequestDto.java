@@ -2,9 +2,10 @@ package br.com.lanchonete.smashpoint.dto.requests;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 public record PedidoRequestDto(
-        @NotBlank(message = "Campo obrigatório") int numeroMesa,
+        @NotNull(message = "Campo obrigatório") @Positive(message = "Número da mesa deve ser positivo") Integer numeroMesa,
         @NotBlank(message = "Campo obrigatório") String cpfCliente
 ) {
 }
