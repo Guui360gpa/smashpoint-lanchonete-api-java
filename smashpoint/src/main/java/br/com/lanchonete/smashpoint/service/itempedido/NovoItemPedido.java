@@ -40,16 +40,12 @@ public class NovoItemPedido {
             throw new ProdutoInativoException("Produto inativo para um novo item");
         }
 
-        if (dto.quantidade() < 1 || dto.quantidade() > 99){
-            throw new ExcedeLimiteQuantidadeException("Quantidade deve estar entre 1 e 99.");
-        }
-
-
+        // limite de quantidade (1 a 99) validado no ItemPedidoRequestDto
         ItemPedido itemPedido = new ItemPedido(pedido,produto,dto.quantidade());
         pedido.getItens().add(itemPedido);
 
         ItemPedido itemPedidoSalvo = itemPedidoRepository.save(itemPedido);
 
-        return ItemPedidoResponseDto.fromEntity(itemPedido);
+        return ItemPedidoResponseDto.fromEntity(itemPedidoSalvo);
     }
 }
