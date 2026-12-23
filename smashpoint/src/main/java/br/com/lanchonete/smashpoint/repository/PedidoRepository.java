@@ -8,18 +8,16 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 public interface PedidoRepository extends JpaRepository<Pedido,Long> {
 
     List<Pedido> findByStatus(Status status);
 
-    Optional<Pedido> findByItensId(Long idItemPedido);
-
     boolean existsByClienteCpfAndStatus(String cpf, Status status);
 
-    @Query("SELECT p FROM Pedido p WHERE p.status = :status AND p.dataDesativacao BETWEEN :inicio AND :fim")
-    List<Pedido> findByStatusAndDataDesativacaoBetween(
+    // intervalo semiaberto [inicio, fim): inclui o início e exclui o fim
+    @Query("SELECT p FROM Pedido p WHERE p.status = :status AND p.dataDesativacao >= :inicio AND p.dataDesativacao < :fim")
+    List<Pedido> findByStatusAndDataDesativacaoNoPeriodo(
             @Param("status") Status status,
             @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim

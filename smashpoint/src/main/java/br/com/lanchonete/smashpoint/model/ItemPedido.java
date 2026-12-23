@@ -27,7 +27,7 @@ public class ItemPedido {
     @Column(nullable = false)
     private Integer quantidade;
 
-    @Column(nullable = false)
+    @Column(nullable = false,precision = 10,scale = 2)
     private BigDecimal precoUnitario;
 
     public ItemPedido(Pedido pedido,Produto produto, Integer quantidade) {

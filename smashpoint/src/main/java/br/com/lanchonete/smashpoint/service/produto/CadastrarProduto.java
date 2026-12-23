@@ -7,10 +7,11 @@ import br.com.lanchonete.smashpoint.model.Produto;
 import br.com.lanchonete.smashpoint.repository.ProdutoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class CadastrarProduto {
 
@@ -22,7 +23,7 @@ public class CadastrarProduto {
             throw new ProdutoExistenteNoBancoException("Produto existente");
         }
 
-        Produto produto = new Produto(dto.nome(),dto.descricao(),dto.categoria(), BigDecimal.valueOf(dto.preco()));
+        Produto produto = new Produto(dto.nome(),dto.descricao(),dto.categoria(), dto.preco());
         Produto produtoSalvo = produtoRepository.save(produto);
 
         return ProdutoResponseDto.fromEntity(produtoSalvo);

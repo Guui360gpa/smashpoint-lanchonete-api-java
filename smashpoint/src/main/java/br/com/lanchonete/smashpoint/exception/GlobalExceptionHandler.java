@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -20,16 +21,12 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // ---- 404: recurso não encontrado / lista vazia ----
+    // ---- 404: recurso não encontrado ----
     @ExceptionHandler({
             ClienteNaoEncontradoException.class,
             PedidoNaoEncontradoException.class,
             ProdutoNaoEncontradoException.class,
-            ItemPedidoNaoEncontradoException.class,
-            ListaClientesVaziaException.class,
-            ListaItemPedidoVaziaException.class,
-            ListaPedidoVaziaException.class,
-            ListaProdutosVaziaException.class
+            ItemPedidoNaoEncontradoException.class
     })
     public ResponseEntity<ErrorResponse> handleNaoEncontrado(RuntimeException ex) {
         return erro(HttpStatus.NOT_FOUND, "Não encontrado", ex.getMessage());
@@ -66,8 +63,8 @@ public class GlobalExceptionHandler {
     }
 
     // ---- 400: entrada inválida ----
-    @ExceptionHandler({ExcedeLimiteQuantidadeException.class, CategoriaInvalidaException.class})
-    public ResponseEntity<ErrorResponse> handleEntradaInvalida(RuntimeException ex) {
+    @ExceptionHandler(CategoriaInvalidaException.class)
+    public ResponseEntity<ErrorResponse> handleEntradaInvalida(CategoriaInvalidaException ex) {
         return erro(HttpStatus.BAD_REQUEST, "Requisição inválida", ex.getMessage());
     }
 
@@ -82,6 +79,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleTipoParametro(MethodArgumentTypeMismatchException ex) {
         return erro(HttpStatus.BAD_REQUEST, "Requisição inválida",
                 "Valor inválido para o parâmetro '" + ex.getName() + "': " + ex.getValue());
+    }
+
+    // ---- 400: parâmetro obrigatório ausente (ex.: GET /produtos sem ?nome=) ----
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleParametroAusente(MissingServletRequestParameterException ex) {
+        return erro(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Parâmetro obrigatório ausente: '" + ex.getParameterName() + "'");
     }
 
     // ---- 400: falha de @Valid nos DTOs (campos obrigatórios, @CPF, @Min/@Max, etc.) ----

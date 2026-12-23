@@ -6,8 +6,10 @@ import br.com.lanchonete.smashpoint.model.Produto;
 import br.com.lanchonete.smashpoint.repository.ProdutoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class BuscarProdutoPorNome {
 
