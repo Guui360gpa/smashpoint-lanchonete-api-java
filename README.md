@@ -301,6 +301,29 @@ A aplicação sobe por padrão em `http://localhost:8080`. Importe as rotas list
 
 ---
 
+## 🧭 Próximos Passos
+
+Pontos levantados a partir do mapeamento dos controllers e services, ainda não implementados.
+
+### Funcionalidades que ainda não existem
+
+- [ ] **Editar produto** (preço, descrição, categoria) e **editar cliente** — hoje só é possível cadastrar.
+- [ ] **Alterar a quantidade de um item** do pedido — hoje é preciso remover o item e adicioná-lo de novo.
+- [ ] **Buscar um pedido por `id`** e **listar os pedidos de um cliente**.
+- [ ] **Listar pedidos inativos de outros dias** — `GET /pedidos/inativos` mostra apenas os desativados no dia atual.
+
+### Comportamentos a revisar
+
+- [ ] **Desativar um produto não afeta pedidos em andamento:** itens desse produto que já estão em pedidos ativos continuam lá, com o preço da época em que foram adicionados.
+- [ ] **Nome do produto diferencia maiúsculas e minúsculas:** é possível cadastrar "Coca" e "coca" como produtos diferentes, e `GET /produtos?nome=coca` não encontra "Coca".
+- [ ] **Pedido vazio:** é possível criar e desativar um pedido sem nenhum item.
+- [ ] **Ordem das validações na reativação:** em `PATCH /pedidos/{id}/ativar`, o prazo de 24h é verificado antes do conflito de cliente com outro pedido ativo; quando as duas condições falham, a mensagem devolvida é a de prazo expirado.
+- [ ] **Respostas com poucos dados:**
+    - a resposta de pedido não traz `status`, `dataPedido`, `cpfCliente` nem a lista de itens, e `nomeCliente` vem `null` quando o cliente foi cadastrado só com CPF;
+    - a resposta de cliente não traz `dataCadastro`.
+
+---
+
 ## 👨‍💻 Autor
 
 Desenvolvido por Guilherme Paiva como projeto de estudo para aprofundamento em Java, Spring Boot, JPA/Hibernate, PostgreSQL e design de APIs REST.
