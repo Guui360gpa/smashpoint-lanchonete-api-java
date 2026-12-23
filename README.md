@@ -31,20 +31,22 @@ O projeto segue uma separação em camadas, com os **services organizados por ca
 controller/     → Endpoints REST (@RestController), um por entidade principal
 service/
   ├── cliente/     → CadastrarCliente, BuscarClientePorCpf, ListarClientes
-  ├── produto/     → CadastrarProduto, BuscarProdutoPorNome, AtivarProduto,
-  │                  DesativarProduto, ListarProdutosAtivos, ListarProdutosInativos
+  ├── produto/     → CadastrarProduto, BuscarProdutoPorId, BuscarProdutoPorNome,
+  │                  AtivarProduto, DesativarProduto,
+  │                  ListarProdutosAtivos, ListarProdutosInativos
   ├── pedido/      → NovoPedido, AtivarPedido, DesativarPedido,
   │                  ListarPedidosAtivos, ListarPedidosInativos
   └── itempedido/  → NovoItemPedido, RemoverItemPedido, ListarItensPedidos
 repository/      → Interfaces Spring Data JPA
 model/           → Entidades JPA
 dto/
-  ├── requests/    → DTOs de entrada (o que a API recebe)
+  ├── requests/    → DTOs de entrada (o que a API recebe), com Bean Validation
   └── responses/   → DTOs de saída (o que a API devolve), com fromEntity(...)
 exception/       → Exceções customizadas + GlobalExceptionHandler (@RestControllerAdvice)
+util/            → Utilitários (CpfUtils: normalização de CPF)
 ```
 
-Cada classe de service representa um único caso de uso (ex: `CadastrarCliente`, `AtivarPedido`), o que mantém cada uma pequena, fácil de testar isoladamente e com mapeamento quase 1:1 para um endpoint do controller.
+Cada classe de service representa um único caso de uso (ex: `CadastrarCliente`, `AtivarPedido`), o que mantém cada uma pequena, fácil de testar isoladamente e com mapeamento quase 1:1 para um endpoint do controller. Todos os services são `@Transactional` (os de leitura com `readOnly = true`).
 
 ---
 
@@ -56,7 +58,7 @@ Cada classe de service representa um único caso de uso (ex: `CadastrarCliente`,
 |---|---|---|
 | id | Long | gerado automaticamente |
 | nome | String | **opcional** |
-| cpf | String | obrigatório, único |
+| cpf | String | obrigatório, único, armazenado **somente com dígitos** |
 | dataCadastro | LocalDate | preenchido automaticamente na criação |
 
 ### Produto
@@ -67,7 +69,7 @@ Cada classe de service representa um único caso de uso (ex: `CadastrarCliente`,
 | nome | String | obrigatório, único |
 | descricao | String | obrigatório |
 | categoria | Categoria (enum) | LANCHES, SALGADOS, BEBIDAS, SOBREMESAS |
-| preco | BigDecimal | obrigatório |
+| preco | BigDecimal | obrigatório, maior que zero, até 8 dígitos inteiros e 2 casas decimais |
 | status | Status (enum) | ATIVADO / DESATIVADO — nasce como `ATIVADO` |
 
 ### Pedido
@@ -75,13 +77,13 @@ Cada classe de service representa um único caso de uso (ex: `CadastrarCliente`,
 | Campo | Tipo | Observações |
 |---|---|---|
 | id | Long | gerado automaticamente |
-| numeroMesa | int | obrigatório |
+| numeroMesa | int | obrigatório, positivo |
 | cliente | Cliente | referência ao cliente do pedido |
 | status | Status (enum) | ATIVADO / DESATIVADO — nasce como `ATIVADO` |
 | dataPedido | LocalDateTime | preenchido automaticamente na criação |
-| dataDesativacao | LocalDateTime | preenchido **apenas na primeira desativação** (ver regra de reativação abaixo) |
-| itens | List\<ItemPedido> | itens do pedido |
-| total | BigDecimal | **calculado**, não persistido (`@Transient`) — soma do total de cada item |
+| dataDesativacao | LocalDateTime | gravado **a cada desativação** e limpo ao reativar (ver regra de reativação abaixo) |
+| itens | List\<ItemPedido> | itens do pedido (`orphanRemoval`: item removido da lista é apagado do banco) |
+| total | BigDecimal | **calculado** pelo método `getTotal()`, não persistido — soma do total de cada item |
 
 ### ItemPedido
 
@@ -108,15 +110,19 @@ Produto 1 ──── N ItemPedido
 
 ## 📏 Regras de Negócio
 
-* **Cliente:** CPF é único no sistema; nome é opcional (permite cadastro rápido só com CPF).
-* **Produto:** nome é único; produto nasce ativo.
+* **Cliente:**
+    * CPF é único no sistema; nome é opcional (permite cadastro rápido só com CPF).
+    * O CPF é aceito com ou sem formatação (`123.456.789-09` ou `12345678909`) e sempre armazenado e buscado somente com dígitos.
+* **Produto:** nome é único; produto nasce ativo; preço deve ser maior que zero.
 * **Pedido:**
-    * Um cliente não pode ter mais de um pedido **ativo** simultaneamente.
+    * Um cliente não pode ter mais de um pedido **ativo** simultaneamente — vale tanto para criar um pedido novo quanto para reativar um antigo.
+    * Número da mesa deve ser positivo.
     * Pedido nasce sem itens e sem valor calculado (`total = 0`, derivado da lista de itens vazia).
     * **Soft delete** via `status` (ATIVADO/DESATIVADO) — pedidos não são apagados fisicamente.
-    * **Janela de reativação de 24 horas:** um pedido só pode ser reativado até 24h após a **primeira** desativação. O campo `dataDesativacao` é carimbado uma única vez e nunca é limpo ou sobrescrito em desativações subsequentes — ou seja, o prazo de reativação é fixo a partir do primeiro momento em que o pedido saiu do estado ativo.
+    * **Janela de reativação de 24 horas:** um pedido só pode ser reativado até 24h após a sua **última** desativação. O campo `dataDesativacao` é gravado a cada desativação e limpo quando o pedido é reativado.
 * **ItemPedido:**
     * Só pode ser adicionado a um pedido **ativo** e com um produto **ativo**.
+    * Só pode ser removido de um pedido **ativo**.
     * Quantidade deve estar entre 1 e 99.
     * O preço do item é fixado no momento da criação (não reflete alterações futuras no preço do produto).
 
@@ -124,24 +130,37 @@ Produto 1 ──── N ItemPedido
 
 ## 🌐 Endpoints da API
 
-### Clientes — `/cliente`
+### Clientes — `/clientes`
 
 | Verbo | Rota | Descrição |
 |---|---|---|
-| POST | `/cliente` | Cadastra um novo cliente |
-| GET | `/cliente` | Lista todos os clientes |
-| GET | `/cliente/{cpf}` | Busca cliente pelo CPF exato |
+| POST | `/clientes` | Cadastra um novo cliente |
+| GET | `/clientes` | Lista todos os clientes |
+| GET | `/clientes/{cpf}` | Busca cliente pelo CPF (com ou sem formatação) |
+
+```json
+POST /clientes
+{ "nome": "Maria", "cpf": "123.456.789-09" }
+```
 
 ### Produtos — `/produtos`
 
 | Verbo | Rota | Descrição |
 |---|---|---|
 | POST | `/produtos` | Cadastra um novo produto |
-| GET | `/produtos/{nome}` | Busca produto pelo nome exato |
+| GET | `/produtos/{id}` | Busca produto pelo id |
+| GET | `/produtos?nome={nome}` | Busca produto pelo nome exato |
 | GET | `/produtos/ativos` | Lista produtos ativos |
 | GET | `/produtos/inativos` | Lista produtos inativos |
-| PATCH | `/produtos/{nome}/ativar` | Ativa um produto |
-| PATCH | `/produtos/{nome}/desativar` | Desativa um produto |
+| PATCH | `/produtos/{id}/ativar` | Ativa um produto |
+| PATCH | `/produtos/{id}/desativar` | Desativa um produto |
+
+```json
+POST /produtos
+{ "nome": "Smash Duplo", "descricao": "Dois burgers smash com cheddar", "categoria": "Lanches", "preco": 32.90 }
+```
+
+> A categoria é aceita sem diferenciar maiúsculas e minúsculas (`Lanches`, `lanches`, `LANCHES`) e é devolvida na resposta como o nome do enum (`LANCHES`).
 
 ### Pedidos — `/pedidos`
 
@@ -153,6 +172,11 @@ Produto 1 ──── N ItemPedido
 | PATCH | `/pedidos/{id}/ativar` | Reativa um pedido (dentro da janela de 24h) |
 | PATCH | `/pedidos/{id}/desativar` | Desativa um pedido |
 
+```json
+POST /pedidos
+{ "numeroMesa": 5, "cpfCliente": "12345678909" }
+```
+
 ### Itens de Pedido — `/itens`
 
 | Verbo | Rota | Descrição |
@@ -161,11 +185,18 @@ Produto 1 ──── N ItemPedido
 | GET | `/itens/pedido/{idPedido}` | Lista os itens de um pedido |
 | DELETE | `/itens/{id}` | Remove um item do pedido |
 
+```json
+POST /itens
+{ "idPedido": 1, "idProduto": 1, "quantidade": 2 }
+```
+
+> As listagens retornam `200 OK` com uma lista vazia (`[]`) quando não há registros.
+
 ---
 
 ## ⚠️ Tratamento de Erros
 
-Toda exceção de negócio é capturada por um `@RestControllerAdvice` central (`GlobalExceptionHandler`), que devolve uma resposta JSON padronizada em vez de uma stack trace:
+Os erros são capturados por um `@RestControllerAdvice` central (`GlobalExceptionHandler`), que devolve uma resposta JSON padronizada em vez de uma stack trace:
 
 ```json
 {
@@ -176,12 +207,27 @@ Toda exceção de negócio é capturada por um `@RestControllerAdvice` central (
 }
 ```
 
+Erros de validação dos DTOs (`@Valid`) têm um formato próprio, com uma mensagem por campo:
+
+```json
+{
+  "status": 400,
+  "error": "Erro de validação",
+  "campos": {
+    "cpf": "CPF inválido",
+    "preco": "Preço deve ser maior que zero"
+  }
+}
+```
+
 | Status HTTP | Quando ocorre |
 |---|---|
-| 404 Not Found | Cliente/Produto/Pedido/Item não encontrado, ou listagem vazia |
-| 409 Conflict | CPF/nome já existente, entidade já está no status solicitado (já ativo/já inativo), cliente já com pedido ativo, pedido/produto inativo bloqueando uma ação, prazo de reativação expirado |
-| 400 Bad Request | Quantidade fora do limite (1–99), ou falha de validação de campo (`@Valid` nos DTOs — ex: CPF inválido, campo obrigatório ausente) |
-| 500 Internal Server Error | Qualquer erro não mapeado (rede de segurança) |
+| 400 Bad Request | Falha de validação de campo (CPF inválido, campo obrigatório ausente, quantidade fora de 1–99, preço ou mesa inválidos), categoria inexistente, JSON malformado, parâmetro com tipo errado (ex: `/itens/pedido/abc`) ou parâmetro obrigatório ausente (ex: `GET /produtos` sem `?nome=`) |
+| 404 Not Found | Cliente/Produto/Pedido/Item não encontrado, ou rota inexistente |
+| 405 Method Not Allowed | Verbo HTTP não suportado na rota |
+| 409 Conflict | CPF/nome já existente, entidade já está no status solicitado (já ativo/já inativo), cliente já com pedido ativo, pedido/produto inativo bloqueando uma ação, prazo de reativação expirado, violação de restrição do banco |
+| 415 Unsupported Media Type | Requisição sem `Content-Type: application/json` |
+| 500 Internal Server Error | Qualquer erro não mapeado (rede de segurança) — a stack trace é registrada no log da aplicação |
 
 ---
 
@@ -193,18 +239,35 @@ Criar um banco PostgreSQL:
 CREATE DATABASE lanchonete;
 ```
 
-Configurar o arquivo `application.properties`:
+O `application.properties` lê a conexão de **variáveis de ambiente**, para que nenhuma credencial fique no código:
 
 ```properties
 spring.application.name=smashpoint
-spring.datasource.url=jdbc:postgresql://localhost:5432/lanchonete
-spring.datasource.username=seu_usuario
-spring.datasource.password=sua_senha
+spring.datasource.url=jdbc:postgresql://${DB_HOST}/lanchonete
+spring.datasource.username=${DB_USER}
+spring.datasource.password=${DB_PASSWORD}
 spring.datasource.driver-class-name=org.postgresql.Driver
 
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 spring.jpa.hibernate.ddl-auto=update
 ```
+
+Defina as variáveis antes de executar (`DB_HOST` inclui a porta):
+
+```bash
+# Linux / macOS / Git Bash
+export DB_HOST=localhost:5432
+export DB_USER=seu_usuario
+export DB_PASSWORD=sua_senha
+```
+
+```powershell
+# Windows PowerShell
+$env:DB_HOST = "localhost:5432"
+$env:DB_USER = "seu_usuario"
+$env:DB_PASSWORD = "sua_senha"
+```
+
+> Também é possível configurá-las na IDE (ex.: *Run Configuration → Environment variables* no IntelliJ).
 
 ---
 
@@ -213,19 +276,25 @@ spring.jpa.hibernate.ddl-auto=update
 Clone o repositório:
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Guui360gpa/smashpoint-lanchonete-api-java.git
 ```
 
-Entre na pasta:
+Entre na pasta do projeto Maven:
 
 ```bash
-cd smashpoint
+cd smashpoint-lanchonete-api-java/smashpoint
 ```
 
-Execute:
+Execute com o Maven Wrapper (não é preciso ter o Maven instalado):
 
 ```bash
-mvn spring-boot:run
+# Linux / macOS / Git Bash
+./mvnw spring-boot:run
+```
+
+```powershell
+# Windows PowerShell
+.\mvnw.cmd spring-boot:run
 ```
 
 A aplicação sobe por padrão em `http://localhost:8080`. Importe as rotas listadas acima numa collection do Postman para testar cada fluxo (cadastrar cliente → cadastrar produto → criar pedido → adicionar item → listar → desativar/ativar).
