@@ -324,6 +324,56 @@ Pontos levantados a partir do mapeamento dos controllers e services, ainda não 
 
 ---
 
+## 🗺️ Planejamento da Próxima Versão (v2.0.0)
+
+Depois dos próximos passos acima, o estado atual será marcado como `v1.0.0`. A próxima versão será a `v2.0.0`, porque a exigência de login quebra a compatibilidade com quem já usa a API.
+
+### Infraestrutura e banco de dados
+
+- [ ] **Migrations com Flyway:** substituir o `ddl-auto=update` por scripts SQL versionados (`V1__cria_tabelas.sql`, `V2__normaliza_cpf.sql`, ...), para que toda mudança de estrutura do banco fique registrada e seja reproduzível.
+- [ ] **Docker Compose:** subir a API e o PostgreSQL com um único comando (`docker compose up`).
+- [ ] **Profiles por ambiente:** `application-dev`, `application-test` e `application-prod`, com as variáveis do Docker Compose em um arquivo `.env` fora do Git.
+- [ ] **Spring Boot Actuator:** expor `/actuator/health` para servir de *healthcheck* no Docker Compose.
+
+### Testes e qualidade
+
+- [ ] **Testes unitários dos services** com JUnit 5 e Mockito, cobrindo cada regra de negócio e cada exceção.
+- [ ] **Testes de banco com Testcontainers:** rodar os testes de repositório contra um PostgreSQL real em container, em vez de um banco em memória com comportamento diferente.
+- [ ] **Testes de integração dos controllers** com `MockMvc`: validação, status HTTP, `GlobalExceptionHandler` e, depois, segurança.
+- [ ] **CI com GitHub Actions:** rodar `./mvnw verify` a cada push e pull request, para que nada quebrado chegue à `main`.
+
+### Segurança
+
+- [ ] **Autenticação com Spring Security e JWT:** API *stateless*, em que cada requisição envia um token.
+- [ ] **Autorização por perfil**, por exemplo:
+    - **GERENTE:** cadastra, ativa e desativa produtos;
+    - **ATENDENTE:** cadastra clientes, cria pedidos e adiciona ou remove itens.
+- [ ] **Auditoria:** registrar qual usuário criou ou desativou cada pedido.
+
+### API
+
+- [ ] **Documentação com Swagger/OpenAPI (springdoc):** página com todos os endpoints, os modelos e a opção de testar com o token JWT.
+- [ ] **Paginação nas listagens** com `Pageable`.
+- [ ] **Prefixo de versão nas rotas** (`/api/v1/...`), para evoluir a API sem quebrar quem já a usa.
+
+### Versionamento
+
+- [ ] **Versionamento semântico** com tags no Git (`v1.0.0`, `v2.0.0`, ...).
+- [ ] **`CHANGELOG.md`** com o que mudou em cada versão.
+
+### Ordem sugerida de implementação
+
+1. Flyway
+2. Docker Compose (com profiles e Actuator)
+3. Testes unitários e de banco com Testcontainers
+4. CI com GitHub Actions
+5. Spring Security (autenticação, perfis e auditoria)
+6. Swagger, paginação e prefixo `/api/v1`
+
+Cada etapa prepara a seguinte. A segurança vem depois dos testes e do CI porque assim fica fácil ver se algum endpoint quebrou ao passar a exigir login.
+
+---
+
 ## 👨‍💻 Autor
 
 Desenvolvido por Guilherme Paiva como projeto de estudo para aprofundamento em Java, Spring Boot, JPA/Hibernate, PostgreSQL e design de APIs REST.
